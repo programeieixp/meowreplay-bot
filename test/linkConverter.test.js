@@ -9,8 +9,14 @@ test("rewrites supported public post URLs", () => {
   assert.equal(convertLink("https://www.instagram.com/reel/ABC123/").converted, "https://ddinstagram.com/reel/ABC123/");
 });
 
+test("rewrites TikTok short share links", () => {
+  assert.equal(convertLink("https://vt.tiktok.com/ZSGKkvvcM/").converted, "https://vxtiktok.com/ZSGKkvvcM/");
+  assert.equal(convertLink("https://vm.tiktok.com/ZSGKkvvcM/").converted, "https://vxtiktok.com/ZSGKkvvcM/");
+});
+
 test("does not rewrite unsupported paths or unrelated domains", () => {
   assert.equal(convertLink("https://www.instagram.com/cat/"), null);
+  assert.equal(convertLink("https://vt.tiktok.com/@cat/video/123"), null);
   assert.equal(convertLink("https://example.com/@cat/video/123"), null);
   assert.equal(convertLink("javascript:alert(1)"), null);
 });
