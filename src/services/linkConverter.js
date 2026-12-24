@@ -6,10 +6,10 @@ const HOSTS = {
 };
 
 const REWRITES = {
-  x: "fxtwitter.com",
-  tiktok: "vxtiktok.com",
-  instagram: "ddinstagram.com",
-  reddit: "vxreddit.com"
+  x: "xeezz.com",
+  tiktok: "tiktokez.com",
+  instagram: "instagramez.com",
+  reddit: "redditez.com"
 };
 
 const URL_PATTERN = /https?:\/\/[^\s<>]+/gi;
