@@ -1,6 +1,6 @@
 require("dotenv").config();
 
-const { Client, GatewayIntentBits, Events, EmbedBuilder } = require("discord.js");
+const { Client, GatewayIntentBits, Events } = require("discord.js");
 const { convertMessageLinks } = require("./services/linkConverter");
 
 const token = process.env.DISCORD_TOKEN;
@@ -19,14 +19,6 @@ const client = new Client({
   ]
 });
 
-const PLATFORM_STYLES = {
-  tiktok: { label: "TikTok", emoji: "🎵", color: 0x111111 },
-  x: { label: "X / Twitter", emoji: "𝕏", color: 0x202020 },
-  twitter: { label: "X / Twitter", emoji: "𝕏", color: 0x202020 },
-  instagram: { label: "Instagram", emoji: "📸", color: 0xE1306C },
-  reddit: { label: "Reddit", emoji: "👽", color: 0xFF4500 }
-};
-
 client.once(Events.ClientReady, (readyClient) => {
   console.log(`meowreplay is online as ${readyClient.user.tag}`);
 });
@@ -36,9 +28,7 @@ async function getPostedDate(originalUrl) {
   endpoint.searchParams.set("q", originalUrl);
 
   const headers = {};
-  if (embedEzApiKey) {
-    headers.Authorization = `Bearer ${embedEzApiKey}`;
-  }
+  if (embedEzApiKey) headers.Authorization = `Bearer ${embedEzApiKey}`;
 
   try {
     const response = await fetch(endpoint, { headers, signal: AbortSignal.timeout(10000) });
@@ -48,7 +38,8 @@ async function getPostedDate(originalUrl) {
     const postedDate = result?.data?.content?.postedDate;
     if (!result?.success || !postedDate) return null;
 
-    const date = new Date(Number(postedDate));
+    const numericDate = Number(postedDate);
+    const date = new Date(numericDate < 1e12 ? numericDate * 1000 : numericDate);
     return Number.isNaN(date.getTime()) ? null : Math.floor(date.getTime() / 1000);
   } catch (error) {
     console.warn("Could not retrieve post date from EmbedEZ:", error.message);
@@ -68,42 +59,36 @@ client.on(Events.MessageCreate, async (message) => {
   let processingMessage;
 
   try {
-    processingMessage = await message.reply({
-      content: "⏳ กำลังคิด... กำลังแปลงลิงก์ให้มึงอยู่",
+    // Send a normal bot message, not a Discord reply, so the original sender
+    // is not displayed as a reply preview/quoted message.
+    processingMessage = await message.channel.send({
+      content: "••• RePlay กำลังคิด...",
       allowedMentions: { parse: [] }
     });
 
-    const embeds = await Promise.all(links.slice(0, 10).map(async ({ platform, original, converted }) => {
+    const results = await Promise.all(links.slice(0, 5).map(async ({ original, converted }) => {
       const postedTimestamp = await getPostedDate(original);
-      const style = PLATFORM_STYLES[platform.toLowerCase()] || {
-        label: platform,
-        emoji: "🔗",
-        color: 0x5865F2
-      };
-
-      const dateText = postedTimestamp
-        ? `<t:${postedTimestamp}:D>  ·  <t:${postedTimestamp}:R>`
-        : "ไม่พบข้อมูลวันที่โพสต์";
-
-      return new EmbedBuilder()
-        .setColor(style.color)
-        .setAuthor({ name: `${style.emoji}  ${style.label}` })
-        .setDescription(`**วันที่โพสต์**\n${dateText}\n\n[เปิดโพสต์ ↗](${converted})`)
-        .setFooter({ text: "meowreplay  •  Social Link Preview" });
+      const dateLine = postedTimestamp
+        ? `วันที่โพสต์: <t:${postedTimestamp}:D> · <t:${postedTimestamp}:R>`
+        : null;
+      return { converted, dateLine };
     }));
 
+    // Keep converted URLs as plain message content. Do not attach custom
+    // embeds: Discord can then generate the provider's native video preview.
+    const output = results.map(({ converted, dateLine }) =>
+      dateLine ? `${converted}\n-# ${dateLine}` : converted
+    ).join("\n\n");
+
     await processingMessage.edit({
-      content: links.slice(0, 10).map(({ converted }) => converted).join("\n"),
-      embeds,
+      content: output.slice(0, 1900),
       allowedMentions: { parse: [] }
     });
   } catch (error) {
-    console.error("Could not send converted link reply:", error);
-
+    console.error("Could not send converted link:", error);
     if (processingMessage) {
       await processingMessage.edit({
-        content: "⚠️ แปลงลิงก์ไม่สำเร็จ ลองใหม่อีกครั้งนะ",
-        embeds: []
+        content: "⚠️ แปลงลิงก์ไม่สำเร็จ ลองใหม่อีกครั้งนะ"
       }).catch(() => {});
     }
   }
