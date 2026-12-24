@@ -1,6 +1,6 @@
 const HOSTS = {
   x: new Set(["x.com", "www.x.com", "twitter.com", "www.twitter.com", "mobile.twitter.com"]),
-  tiktok: new Set(["tiktok.com", "www.tiktok.com", "m.tiktok.com"]),
+  tiktok: new Set(["tiktok.com", "www.tiktok.com", "m.tiktok.com", "vt.tiktok.com", "vm.tiktok.com"]),
   instagram: new Set(["instagram.com", "www.instagram.com"]),
   reddit: new Set(["reddit.com", "www.reddit.com", "old.reddit.com", "new.reddit.com", "redd.it", "www.redd.it"])
 };
@@ -19,6 +19,11 @@ function detectPlatform(url) {
 
   for (const [platform, domains] of Object.entries(HOSTS)) {
     if (!domains.has(host)) continue;
+
+    // TikTok short links use an opaque share code instead of /@user/video/id.
+    if (platform === "tiktok" && (host === "vt.tiktok.com" || host === "vm.tiktok.com")) {
+      return /^\/[a-zA-Z0-9_-]+\/?$/.test(url.pathname) ? platform : null;
+    }
 
     if (platform === "x" && !/\/[^/]+\/status\/\d+/i.test(url.pathname)) return null;
     if (platform === "tiktok" && !/\/@[^/]+\/(video|photo)\/\d+/i.test(url.pathname)) return null;
