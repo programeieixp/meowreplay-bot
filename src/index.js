@@ -59,12 +59,8 @@ client.on(Events.MessageCreate, async (message) => {
   let processingMessage;
 
   try {
-    // Send a normal bot message, not a Discord reply, so the original sender
-    // is not displayed as a reply preview/quoted message.
-    processingMessage = await message.channel.send({
-      content: "••• RePlay กำลังคิด...",
-      allowedMentions: { parse: [] }
-    });
+    // Use Discord's native typing indicator instead of sending a placeholder.
+    await message.channel.sendTyping();
 
     const results = await Promise.all(links.slice(0, 5).map(async ({ original, converted }) => {
       const postedTimestamp = await getPostedDate(original);
@@ -80,17 +76,16 @@ client.on(Events.MessageCreate, async (message) => {
       dateLine ? `${converted}\n-# ${dateLine}` : converted
     ).join("\n\n");
 
-    await processingMessage.edit({
+    await message.channel.send({
       content: output.slice(0, 1900),
       allowedMentions: { parse: [] }
     });
   } catch (error) {
     console.error("Could not send converted link:", error);
-    if (processingMessage) {
-      await processingMessage.edit({
-        content: "⚠️ แปลงลิงก์ไม่สำเร็จ ลองใหม่อีกครั้งนะ"
-      }).catch(() => {});
-    }
+    await message.channel.send({
+      content: "⚠️ แปลงลิงก์ไม่สำเร็จ ลองใหม่อีกครั้งนะ",
+      allowedMentions: { parse: [] }
+    }).catch(() => {});
   }
 });
 
