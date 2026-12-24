@@ -4,6 +4,7 @@ const { Client, GatewayIntentBits, Events } = require("discord.js");
 const { convertMessageLinks } = require("./services/linkConverter");
 
 const token = process.env.DISCORD_TOKEN;
+const embedEzApiKey = process.env.EMBEDEZ_API_KEY;
 
 if (!token) {
   console.error("Missing DISCORD_TOKEN environment variable.");
@@ -22,6 +23,31 @@ client.once(Events.ClientReady, (readyClient) => {
   console.log(`meowreplay is online as ${readyClient.user.tag}`);
 });
 
+async function getPostedDate(originalUrl) {
+  const endpoint = new URL("https://embedez.com/api/v1/providers/combined");
+  endpoint.searchParams.set("q", originalUrl);
+
+  const headers = {};
+  if (embedEzApiKey) {
+    headers.Authorization = `Bearer ${embedEzApiKey}`;
+  }
+
+  try {
+    const response = await fetch(endpoint, { headers, signal: AbortSignal.timeout(10000) });
+    if (!response.ok) return null;
+
+    const result = await response.json();
+    const postedDate = result?.data?.content?.postedDate;
+    if (!result?.success || !postedDate) return null;
+
+    const date = new Date(Number(postedDate));
+    return Number.isNaN(date.getTime()) ? null : Math.floor(date.getTime() / 1000);
+  } catch (error) {
+    console.warn("Could not retrieve post date from EmbedEZ:", error.message);
+    return null;
+  }
+}
+
 client.on(Events.MessageCreate, async (message) => {
   if (message.author.bot || !message.guild) return;
 
@@ -31,13 +57,23 @@ client.on(Events.MessageCreate, async (message) => {
   const links = convertMessageLinks(message.content);
   if (links.length === 0) return;
 
-  const reply = links
-    .map(({ platform, converted }) => `**${platform.toUpperCase()}**\n${converted}`)
-    .join("\n\n");
-
   try {
+    const entries = await Promise.all(links.map(async ({ platform, original, converted }) => {
+      const postedTimestamp = await getPostedDate(original);
+      const dateLine = postedTimestamp
+        ? `วันที่โพสต์: <t:${postedTimestamp}:D>`
+        : "วันที่โพสต์: ไม่พบข้อมูล";
+
+      return [
+        `**${platform.toUpperCase()}**`,
+        dateLine,
+        converted,
+        `-# ↪ [Original Link ↗](${original})`
+      ].join("\n");
+    }));
+
     await message.reply({
-      content: reply.slice(0, 1900),
+      content: entries.join("\n\n").slice(0, 1900),
       allowedMentions: { parse: [] }
     });
   } catch (error) {
