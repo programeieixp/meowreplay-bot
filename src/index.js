@@ -65,7 +65,14 @@ client.on(Events.MessageCreate, async (message) => {
   const links = convertMessageLinks(message.content);
   if (links.length === 0) return;
 
+  let processingMessage;
+
   try {
+    processingMessage = await message.reply({
+      content: "⏳ กำลังคิด... กำลังแปลงลิงก์ให้มึงอยู่",
+      allowedMentions: { parse: [] }
+    });
+
     const embeds = await Promise.all(links.slice(0, 10).map(async ({ platform, original, converted }) => {
       const postedTimestamp = await getPostedDate(original);
       const style = PLATFORM_STYLES[platform.toLowerCase()] || {
@@ -85,13 +92,20 @@ client.on(Events.MessageCreate, async (message) => {
         .setFooter({ text: "meowreplay  •  Social Link Preview" });
     }));
 
-    await message.reply({
+    await processingMessage.edit({
       content: links.slice(0, 10).map(({ converted }) => converted).join("\n"),
       embeds,
       allowedMentions: { parse: [] }
     });
   } catch (error) {
     console.error("Could not send converted link reply:", error);
+
+    if (processingMessage) {
+      await processingMessage.edit({
+        content: "⚠️ แปลงลิงก์ไม่สำเร็จ ลองใหม่อีกครั้งนะ",
+        embeds: []
+      }).catch(() => {});
+    }
   }
 });
 
