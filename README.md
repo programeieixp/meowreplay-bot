@@ -1,16 +1,18 @@
 # meowreplay
 
-A Discord bot that automatically replies to public social-media post links with Discord-friendly preview URLs.
+A Discord bot that automatically replies to public social-media post links with EmbedEZ-friendly URLs.
 
 ## Supported platforms
 
 | Platform | Behavior |
 | --- | --- |
-| TikTok | Rewrites public video/photo post links to vxtiktok.com |
-| X / Twitter | Rewrites public status links to fxtwitter.com |
-| Reddit | Rewrites public post links to vxreddit.com |
-| Instagram | Rewrites public post, reel, and TV links to ddinstagram.com |
+| TikTok | Rewrites public video/photo post links to tiktokez.com, including vt.tiktok.com and vm.tiktok.com short links |
+| X / Twitter | Rewrites public status links to xeezz.com |
+| Reddit | Rewrites public post links to redditez.com |
+| Instagram | Rewrites public post, reel, and TV links to instagramez.com |
 | YouTube | Leaves links unchanged so Discord can use its native YouTube preview |
+
+For each converted link, the bot also includes the original URL. It attempts to retrieve the post date from the EmbedEZ combined API. Full post metadata, including postedDate, may require an EmbedEZ API key. Without one, the bot displays that the date could not be retrieved.
 
 The rewrite providers are third-party services. Their availability and embed behavior can change independently of this bot. meowreplay does not download or re-upload media.
 
@@ -24,10 +26,11 @@ The rewrite providers are third-party services. Their availability and embed beh
 
 1. Install dependencies: `npm install`
 2. Set `DISCORD_TOKEN` as an environment variable.
-3. Start the bot: `npm start`
-4. Run tests: `npm test`
+3. Optionally set `EMBEDEZ_API_KEY` to retrieve full post metadata, including the post date.
+4. Start the bot: `npm start`
+5. Run tests: `npm test`
 
-Never commit your bot token or a `.env` file.
+Never commit your bot token, API key, or a `.env` file.
 
 ## Discord permissions
 
@@ -35,7 +38,7 @@ Grant the bot View Channels, Read Message History, and Send Messages. Enable Mes
 
 ## Hosting
 
-Set the start command to `npm start` and add `DISCORD_TOKEN` as a secret/environment variable in your host's dashboard.
+Set the start command to `npm start` and add `DISCORD_TOKEN` as a secret/environment variable in your host's dashboard. Add `EMBEDEZ_API_KEY` as a secret if you have an EmbedEZ API key.
 
 ## Notes
 
