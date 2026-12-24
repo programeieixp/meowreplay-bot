@@ -1,6 +1,6 @@
 require("dotenv").config();
 
-const { Client, GatewayIntentBits, Events } = require("discord.js");
+const { Client, GatewayIntentBits, Events, EmbedBuilder } = require("discord.js");
 const { convertMessageLinks } = require("./services/linkConverter");
 
 const token = process.env.DISCORD_TOKEN;
@@ -18,6 +18,14 @@ const client = new Client({
     GatewayIntentBits.MessageContent
   ]
 });
+
+const PLATFORM_STYLES = {
+  tiktok: { label: "TikTok", emoji: "🎵", color: 0x111111 },
+  x: { label: "X / Twitter", emoji: "𝕏", color: 0x202020 },
+  twitter: { label: "X / Twitter", emoji: "𝕏", color: 0x202020 },
+  instagram: { label: "Instagram", emoji: "📸", color: 0xE1306C },
+  reddit: { label: "Reddit", emoji: "👽", color: 0xFF4500 }
+};
 
 client.once(Events.ClientReady, (readyClient) => {
   console.log(`meowreplay is online as ${readyClient.user.tag}`);
@@ -58,21 +66,28 @@ client.on(Events.MessageCreate, async (message) => {
   if (links.length === 0) return;
 
   try {
-    const entries = await Promise.all(links.map(async ({ platform, original, converted }) => {
+    const embeds = await Promise.all(links.slice(0, 10).map(async ({ platform, original, converted }) => {
       const postedTimestamp = await getPostedDate(original);
-      const dateLine = postedTimestamp
-        ? `วันที่โพสต์: <t:${postedTimestamp}:D>`
-        : "วันที่โพสต์: ไม่พบข้อมูล";
+      const style = PLATFORM_STYLES[platform.toLowerCase()] || {
+        label: platform,
+        emoji: "🔗",
+        color: 0x5865F2
+      };
 
-      return [
-        `**${platform.toUpperCase()}**`,
-        dateLine,
-        converted
-      ].join("\n");
+      const dateText = postedTimestamp
+        ? `<t:${postedTimestamp}:D>  ·  <t:${postedTimestamp}:R>`
+        : "ไม่พบข้อมูลวันที่โพสต์";
+
+      return new EmbedBuilder()
+        .setColor(style.color)
+        .setAuthor({ name: `${style.emoji}  ${style.label}` })
+        .setDescription(`**วันที่โพสต์**\n${dateText}\n\n[เปิดโพสต์ ↗](${converted})`)
+        .setFooter({ text: "meowreplay  •  Social Link Preview" });
     }));
 
     await message.reply({
-      content: entries.join("\n\n").slice(0, 1900),
+      content: links.slice(0, 10).map(({ converted }) => converted).join("\n"),
+      embeds,
       allowedMentions: { parse: [] }
     });
   } catch (error) {
