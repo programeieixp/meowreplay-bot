@@ -67,8 +67,7 @@ client.on(Events.MessageCreate, async (message) => {
       return [
         `**${platform.toUpperCase()}**`,
         dateLine,
-        converted,
-        `-# ↪ [Original Link ↗](${original})`
+        converted
       ].join("\n");
     }));
 
