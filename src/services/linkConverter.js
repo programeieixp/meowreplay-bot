@@ -55,10 +55,14 @@ function detectProvider(url) {
   for (const [platform, provider] of Object.entries(PROVIDERS)) {
     const hosts = provider.hosts.map(normalizeHost);
     const isFediverse = platform === "fediverse" &&
-      (host.endsWith(".mastodon.social") || host.endsWith(".misskey.io") ||
-       host.endsWith(".mstdn.social") || host.endsWith(".misskey.design"));
+      !hosts.includes(host) &&
+      (/^\/@[^/]+\/\d+/.test(url.pathname) ||
+       /^\/users\/[^/]+\/statuses\/\d+/.test(url.pathname));
     if (!hosts.includes(host) && !isFediverse) continue;
-    if (provider.match && !provider.match(url)) continue;
+    // TikTok and Instagram have many share URL shapes; let their provider
+    // validate the post instead of rejecting unfamiliar paths in our bot.
+    if (provider.match && !provider.match(url) &&
+        platform !== "instagram" && platform !== "tiktok") continue;
     return platform;
   }
 
