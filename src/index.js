@@ -48,7 +48,7 @@ async function getPostInfo(originalUrl) {
     // EmbedEZ returns direct media URLs for supported providers. Posting these
     // URLs lets Discord render media even when the source platform has no preview.
     const mediaUrls = (Array.isArray(post?.media) ? post.media : [])
-      .flatMap((item) => [item?.source?.url, item?.url])
+      .flatMap((item) => [item?.source?.url, item?.url, item?.thumbnail?.url])
       .filter((url, index, all) =>
         typeof url === "string" &&
         /^https:\/\//i.test(url) &&
@@ -71,8 +71,6 @@ client.on(Events.MessageCreate, async (message) => {
 
   const links = convertMessageLinks(message.content);
   if (links.length === 0) return;
-
-  let processingMessage;
 
   try {
     // Use Discord's native typing indicator instead of sending a placeholder.
