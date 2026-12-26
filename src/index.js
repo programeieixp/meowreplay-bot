@@ -76,8 +76,12 @@ client.on(Events.MessageCreate, async (message) => {
     // Use Discord's native typing indicator instead of sending a placeholder.
     await message.channel.sendTyping();
 
-    const results = await Promise.all(links.slice(0, 5).map(async ({ original, converted }) => {
-      const postInfo = await getPostInfo(original);
+    const results = await Promise.all(links.slice(0, 5).map(async ({ original, converted, platform }) => {
+      // EmbedEZ's combined API does not currently list Instagram as a source;
+      // use its Instagram link-rewrite provider directly instead.
+      const postInfo = platform === "instagram"
+        ? { postedTimestamp: null, mediaUrls: [] }
+        : await getPostInfo(original);
       const dateLine = postInfo.postedTimestamp
         ? `วันที่โพสต์: <t:${postInfo.postedTimestamp}:D> · <t:${postInfo.postedTimestamp}:R>`
         : null;
