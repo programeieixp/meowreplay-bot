@@ -1,36 +1,64 @@
-const HOSTS = {
-  x: new Set(["x.com", "www.x.com", "twitter.com", "www.twitter.com", "mobile.twitter.com"]),
-  tiktok: new Set(["tiktok.com", "www.tiktok.com", "m.tiktok.com", "vt.tiktok.com", "vm.tiktok.com"]),
-  instagram: new Set(["instagram.com", "www.instagram.com"]),
-  reddit: new Set(["reddit.com", "www.reddit.com", "old.reddit.com", "new.reddit.com", "redd.it", "www.redd.it"])
-};
-
-const REWRITES = {
-  x: "xeezz.com",
-  tiktok: "tiktokez.com",
-  instagram: "instagramez.com",
-  reddit: "redditez.com"
+const PROVIDERS = {
+  x: {
+    hosts: ["x.com", "www.x.com", "twitter.com", "www.twitter.com", "mobile.twitter.com"],
+    rewrite: "xeezz.com",
+    match: (url) => /\/[^/]+\/status\/\d+/i.test(url.pathname)
+  },
+  tiktok: {
+    hosts: ["tiktok.com", "www.tiktok.com", "m.tiktok.com", "vt.tiktok.com", "vm.tiktok.com"],
+    rewrite: "tiktokez.com",
+    match: (url) => /\/@[^/]+\/(video|photo)\/\d+/i.test(url.pathname) ||
+      /^(vt|vm)\.tiktok\.com$/i.test(url.hostname)
+  },
+  instagram: {
+    hosts: ["instagram.com", "www.instagram.com"],
+    rewrite: "instagramez.com",
+    // Accept posts, Reels, carousel posts, and shared story URLs.
+    match: (url) => /^\/(p|reel|reels|tv|stories)\//i.test(url.pathname)
+  },
+  reddit: {
+    hosts: ["reddit.com", "www.reddit.com", "old.reddit.com", "new.reddit.com", "redd.it", "www.redd.it"],
+    rewrite: "redditez.com",
+    match: (url) => /(^redd\.it$|^www\.redd\.it$)/i.test(url.hostname) ||
+      /^\/r\/[^/]+\/comments\//i.test(url.pathname) ||
+      /^\/comments\//i.test(url.pathname)
+  },
+  ifunny: { hosts: ["ifunny.co", "www.ifunny.co"], rewrite: "ifunnyez.co" },
+  snapchat: { hosts: ["snapchat.com", "www.snapchat.com", "t.snapchat.com"], rewrite: "snapchatez.com" },
+  imgur: { hosts: ["imgur.com", "www.imgur.com", "i.imgur.com"], rewrite: "imgurez.com" },
+  bilibili: { hosts: ["bilibili.com", "www.bilibili.com", "m.bilibili.com", "b23.tv"], rewrite: "bilibiliez.com" },
+  weibo: { hosts: ["weibo.com", "www.weibo.com", "m.weibo.cn"], rewrite: "weiboez.com" },
+  pinterest: { hosts: ["pinterest.com", "www.pinterest.com", "pin.it"], rewrite: "pinterestez.com" },
+  newgrounds: { hosts: ["newgrounds.com", "www.newgrounds.com"], rewrite: "newgroundsez.com" },
+  douyin: { hosts: ["douyin.com", "www.douyin.com", "v.douyin.com"] },
+  xiaohongshu: { hosts: ["xiaohongshu.com", "www.xiaohongshu.com", "xhslink.com"] },
+  bluesky: { hosts: ["bsky.app", "www.bsky.app"] },
+  twitch: { hosts: ["twitch.tv", "www.twitch.tv", "clips.twitch.tv"] },
+  pixiv: { hosts: ["pixiv.net", "www.pixiv.net"] },
+  kick: { hosts: ["kick.com", "www.kick.com"] },
+  deviantart: { hosts: ["deviantart.com", "www.deviantart.com"] },
+  tumblr: { hosts: ["tumblr.com", "www.tumblr.com"] },
+  coub: { hosts: ["coub.com", "www.coub.com"] },
+  dumpert: { hosts: ["dumpert.nl", "www.dumpert.nl"] },
+  fediverse: { hosts: [] }
 };
 
 const URL_PATTERN = /https?:\/\/[^\s<>]+/gi;
 
-function detectPlatform(url) {
-  const host = url.hostname.toLowerCase().replace(/:\d+$/, "");
+function normalizeHost(hostname) {
+  return hostname.toLowerCase().replace(/^www\./, "").replace(/:\d+$/, "");
+}
 
-  for (const [platform, domains] of Object.entries(HOSTS)) {
-    if (!domains.has(host)) continue;
+function detectProvider(url) {
+  const host = normalizeHost(url.hostname);
 
-    // TikTok short links use an opaque share code instead of /@user/video/id.
-    if (platform === "tiktok" && (host === "vt.tiktok.com" || host === "vm.tiktok.com")) {
-      return /^\/[a-zA-Z0-9_-]+\/?$/.test(url.pathname) ? platform : null;
-    }
-
-    if (platform === "x" && !/\/[^/]+\/status\/\d+/i.test(url.pathname)) return null;
-    if (platform === "tiktok" && !/\/@[^/]+\/(video|photo)\/\d+/i.test(url.pathname)) return null;
-    if (platform === "instagram" && !/^\/(p|reel|reels|tv)\/[a-zA-Z0-9_-]+/i.test(url.pathname)) return null;
-    if (platform === "reddit" && host.includes("redd.it") && !/^\/[a-zA-Z0-9]+/i.test(url.pathname)) return null;
-    if (platform === "reddit" && host.includes("reddit.com") && !/^\/r\/[^/]+\/comments\//i.test(url.pathname)) return null;
-
+  for (const [platform, provider] of Object.entries(PROVIDERS)) {
+    const hosts = provider.hosts.map(normalizeHost);
+    const isFediverse = platform === "fediverse" &&
+      (host.endsWith(".mastodon.social") || host.endsWith(".misskey.io") ||
+       host.endsWith(".mstdn.social") || host.endsWith(".misskey.design"));
+    if (!hosts.includes(host) && !isFediverse) continue;
+    if (provider.match && !provider.match(url)) continue;
     return platform;
   }
 
@@ -47,12 +75,18 @@ function convertLink(raw) {
 
   if (url.protocol !== "https:" && url.protocol !== "http:") return null;
 
-  const platform = detectPlatform(url);
+  const platform = detectProvider(url);
   if (!platform) return null;
 
-  url.hostname = REWRITES[platform];
-  url.protocol = "https:";
-  return { platform, original: raw, converted: url.toString() };
+  const rewrite = PROVIDERS[platform].rewrite;
+  if (rewrite) {
+    // Keep the complete path, query, and fragment so share IDs are not lost.
+    url.hostname = rewrite;
+    url.protocol = "https:";
+    url.port = "";
+  }
+
+  return { platform, original: raw, converted: rewrite ? url.toString() : raw };
 }
 
 function convertMessageLinks(content) {
@@ -62,12 +96,12 @@ function convertMessageLinks(content) {
   for (const match of content.matchAll(URL_PATTERN)) {
     const raw = match[0].replace(/[),.!?;:]+$/, "");
     const converted = convertLink(raw);
-    if (!converted || seen.has(converted.converted)) continue;
-    seen.add(converted.converted);
+    if (!converted || seen.has(converted.original)) continue;
+    seen.add(converted.original);
     results.push(converted);
   }
 
   return results;
 }
 
-module.exports = { convertLink, convertMessageLinks };
+module.exports = { convertLink, convertMessageLinks, detectProvider };
