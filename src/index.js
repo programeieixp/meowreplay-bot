@@ -23,7 +23,7 @@ client.once(Events.ClientReady, (readyClient) => {
   console.log(`meowreplay is online as ${readyClient.user.tag}`);
 });
 
-async function getPostedDate(originalUrl) {
+async function getPostInfo(originalUrl) {
   const endpoint = new URL("https://embedez.com/api/v1/providers/combined");
   endpoint.searchParams.set("q", originalUrl);
 
@@ -31,19 +31,35 @@ async function getPostedDate(originalUrl) {
   if (embedEzApiKey) headers.Authorization = `Bearer ${embedEzApiKey}`;
 
   try {
-    const response = await fetch(endpoint, { headers, signal: AbortSignal.timeout(10000) });
-    if (!response.ok) return null;
+    const response = await fetch(endpoint, { headers, signal: AbortSignal.timeout(12000) });
+    if (!response.ok) return { postedTimestamp: null, mediaUrls: [] };
 
     const result = await response.json();
-    const postedDate = result?.data?.content?.postedDate;
-    if (!result?.success || !postedDate) return null;
+    if (!result?.success) return { postedTimestamp: null, mediaUrls: [] };
 
-    const numericDate = Number(postedDate);
+    const post = result?.data?.content;
+    const rawDate = post?.postedDate;
+    const numericDate = Number(rawDate);
     const date = new Date(numericDate < 1e12 ? numericDate * 1000 : numericDate);
-    return Number.isNaN(date.getTime()) ? null : Math.floor(date.getTime() / 1000);
+    const postedTimestamp = rawDate && !Number.isNaN(date.getTime())
+      ? Math.floor(date.getTime() / 1000)
+      : null;
+
+    // EmbedEZ returns direct media URLs for supported providers. Posting these
+    // URLs lets Discord render media even when the source platform has no preview.
+    const mediaUrls = (Array.isArray(post?.media) ? post.media : [])
+      .flatMap((item) => [item?.source?.url, item?.url])
+      .filter((url, index, all) =>
+        typeof url === "string" &&
+        /^https:\/\//i.test(url) &&
+        all.indexOf(url) === index
+      )
+      .slice(0, 4);
+
+    return { postedTimestamp, mediaUrls };
   } catch (error) {
-    console.warn("Could not retrieve post date from EmbedEZ:", error.message);
-    return null;
+    console.warn("Could not retrieve post data from EmbedEZ:", error.message);
+    return { postedTimestamp: null, mediaUrls: [] };
   }
 }
 
