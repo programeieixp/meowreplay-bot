@@ -26,3 +26,33 @@ test("converts multiple links once and ignores trailing punctuation", () => {
   assert.equal(links.length, 1);
   assert.equal(links[0].converted, "https://xeezz.com/cat/status/123");
 });
+
+test("recognizes additional EmbedEZ-supported platforms", () => {
+  const cases = [
+    ["https://www.ifunny.co/video/abc", "ifunny"],
+    ["https://www.snapchat.com/spotlight/abc", "snapchat"],
+    ["https://imgur.com/gallery/abc", "imgur"],
+    ["https://www.bilibili.com/video/BVabc", "bilibili"],
+    ["https://weibo.com/123/abc", "weibo"],
+    ["https://www.pinterest.com/pin/123/", "pinterest"],
+    ["https://www.newgrounds.com/portal/view/123", "newgrounds"],
+    ["https://www.douyin.com/video/123", "douyin"],
+    ["https://www.xiaohongshu.com/explore/abc", "xiaohongshu"],
+    ["https://bsky.app/profile/example.com/post/abc", "bluesky"],
+    ["https://www.twitch.tv/videos/123", "twitch"],
+    ["https://www.pixiv.net/artworks/123", "pixiv"],
+    ["https://kick.com/example", "kick"],
+    ["https://www.tumblr.com/example/123", "tumblr"],
+    ["https://coub.com/view/abc", "coub"],
+    ["https://www.dumpert.nl/item/123", "dumpert"]
+  ];
+
+  for (const [url, platform] of cases) {
+    assert.equal(convertLink(url)?.platform, platform, url);
+  }
+});
+
+test("accepts alternate TikTok and Instagram share URL paths", () => {
+  assert.equal(convertLink("https://www.tiktok.com/t/ZT123/")?.platform, "tiktok");
+  assert.equal(convertLink("https://www.instagram.com/share/reel/ABC123/")?.platform, "instagram");
+});
