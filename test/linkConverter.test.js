@@ -7,6 +7,10 @@ test("rewrites supported public post URLs to EmbedEZ domains", () => {
   assert.equal(convertLink("https://x.com/cat/status/123").converted, "https://xeezz.com/cat/status/123");
   assert.equal(convertLink("https://www.reddit.com/r/cats/comments/abc/title/").converted, "https://redditez.com/r/cats/comments/abc/title/");
   assert.equal(convertLink("https://www.instagram.com/reel/ABC123/").converted, "https://instagramez.com/reel/ABC123/");
+  assert.equal(
+    convertLink("https://www.instagram.com/reel/De_6hhOhgqm/?jplx=dGI4NDExc3RmeGF6").converted,
+    "https://instagramez.com/reel/De_6hhOhgqm/"
+  );
 });
 
 test("rewrites TikTok short share links", () => {
