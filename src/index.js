@@ -79,18 +79,21 @@ client.on(Events.MessageCreate, async (message) => {
     await message.channel.sendTyping();
 
     const results = await Promise.all(links.slice(0, 5).map(async ({ original, converted }) => {
-      const postedTimestamp = await getPostedDate(original);
-      const dateLine = postedTimestamp
-        ? `วันที่โพสต์: <t:${postedTimestamp}:D> · <t:${postedTimestamp}:R>`
+      const postInfo = await getPostInfo(original);
+      const dateLine = postInfo.postedTimestamp
+        ? `วันที่โพสต์: <t:${postInfo.postedTimestamp}:D> · <t:${postInfo.postedTimestamp}:R>`
         : null;
-      return { converted, dateLine };
+      return { converted, dateLine, mediaUrls: postInfo.mediaUrls };
     }));
 
-    // Keep converted URLs as plain message content. Do not attach custom
-    // embeds: Discord can then generate the provider's native video preview.
-    const output = results.map(({ converted, dateLine }) =>
-      dateLine ? `${converted}\n-# ${dateLine}` : converted
-    ).join("\n\n");
+    // Keep the converted URL for the provider preview. Direct media URLs are
+    // an additional fallback when Discord cannot render the source preview.
+    const output = results.map(({ converted, dateLine, mediaUrls }) => {
+      const lines = [converted];
+      if (dateLine) lines.push(`-# ${dateLine}`);
+      if (mediaUrls.length) lines.push(...mediaUrls);
+      return lines.join("\n");
+    }).join("\n\n");
 
     await message.channel.send({
       content: output.slice(0, 1900),
