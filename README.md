@@ -4,17 +4,21 @@ A Discord bot that automatically replies to public social-media post links with 
 
 ## Supported platforms
 
-| Platform | Behavior |
-| --- | --- |
-| TikTok | Rewrites public video/photo post links to tiktokez.com, including vt.tiktok.com and vm.tiktok.com short links |
-| X / Twitter | Rewrites public status links to xeezz.com |
-| Reddit | Rewrites public post links to redditez.com |
-| Instagram | Rewrites public post, reel, and TV links to instagramez.com |
-| YouTube | Leaves links unchanged so Discord can use its native YouTube preview |
+meowreplay recognizes public post/share URLs from these sources:
 
-For each converted link, the bot also includes the original URL. It attempts to retrieve the post date from the EmbedEZ combined API. Full post metadata, including postedDate, may require an EmbedEZ API key. Without one, the bot displays that the date could not be retrieved.
+- TikTok (including common short-share domains)
+- Instagram (posts, Reels, and recognized share paths)
+- X / Twitter
+- Reddit
+- iFunny, Snapchat, Imgur, Bilibili, Weibo, Pinterest, Newgrounds
+- Douyin, Xiaohongshu (RedNote), Bluesky, Twitch, Pixiv, Kick
+- DeviantArt, Tumblr, Coub, Dumpert, and supported Mastodon/Misskey-style Fediverse links
 
-The rewrite providers are third-party services. Their availability and embed behavior can change independently of this bot. meowreplay does not download or re-upload media.
+For providers with an EmbedEZ link-rewrite domain, the bot rewrites the URL for a Discord-friendly preview. For other recognized providers, it keeps the original URL and asks EmbedEZ's combined endpoint for media URLs as an additional Discord preview fallback.
+
+The bot also adds the post date when EmbedEZ returns it. Full metadata may require an `EMBEDEZ_API_KEY`.
+
+**Important:** provider support is not identical across platforms. Instagram is not listed among EmbedEZ's combined API sources, so its preview still depends on the Instagram link-rewrite service. Private, deleted, region-restricted, age-restricted, or otherwise unavailable posts may not return media. No third-party service can guarantee every post.
 
 ## Requirements
 
