@@ -84,7 +84,13 @@ function convertLink(raw) {
 
   const rewrite = PROVIDERS[platform].rewrite;
   if (rewrite) {
-    // Keep the complete path, query, and fragment so share IDs are not lost.
+    // Instagram tracking/share query parameters (for example jplx, igsh)
+    // are not needed to identify a Reel/Post and can trigger unwanted redirects.
+    if (platform === "instagram") {
+      url.search = "";
+      url.hash = "";
+    }
+    // Keep the post path while rewriting to the EmbedEZ provider.
     url.hostname = rewrite;
     url.protocol = "https:";
     url.port = "";
